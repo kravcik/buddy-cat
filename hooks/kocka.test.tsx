@@ -29,10 +29,10 @@ test('v nízkém okně zůstane vidět hlava', async $ => {
   await ui.unmount()
 })
 
-for (const floatRows of [20, 7]) {
-  test(`bublina je vidět, floatRows ${floatRows}`, async ($, on) => {
-    on('state.get', (_, e, next) => (e.key === 'bubble' ? { value: { value: ['Mňau.'], version: 1 } } : next(e)))
-    const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows } })
+for (const [floatRows, floatColumns] of [[20, 80], [7, 80], [3, 80], [1, 80], [0, 80], [20, 30], [2, 45]] as const) {
+  test(`bublina je vidět, ${floatRows} řádků × ${floatColumns} sloupců`, async ($, on) => {
+    on('state.get', (_, e, next) => (e.key === 'bubble' ? { value: { value: ['Někdo by řekl:', '„Mňau.“'], version: 1 } } : next(e)))
+    const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows, floatColumns } })
     expect((await ui.find({ type: 'Text', text: /Mňau/ })) !== undefined).toBe(true)
     await ui.unmount()
   })

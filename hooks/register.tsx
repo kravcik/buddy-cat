@@ -13,6 +13,7 @@ const bubble = atom({ plugin: 'kravcik-buddy-cat', key: 'bubble' } as const, nul
 const CAT_ROWS = 9
 const CAT_COLS = 23
 const BUBBLE_WIDTH = 26
+const BUBBLE_MIN_WIDTH = 12
 // kolik řádků má kočka k dobru, když stojí vedle promptu místo nad ním
 const PROMPT_ROWS = 3
 
@@ -56,7 +57,7 @@ function pick<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)] as T
 }
 
-function wrap(text: string, width = BUBBLE_WIDTH, maxLines = 4): string[] {
+function wrap(text: string, width: number, maxLines = Infinity): string[] {
   const lines: string[] = []
   let line = ''
   for (const word of text.split(/\s+/)) {
@@ -79,13 +80,26 @@ function wrap(text: string, width = BUBBLE_WIDTH, maxLines = 4): string[] {
   return lines
 }
 
+type Fitted = { lines: string[]; hasBorder: boolean }
+
+// co nejužší bublina, která se vejde na výšku; když to nejde s rámečkem, tak bez něj
+function fitBubble(parts: string[], maxWidth: number, maxRows: number): Fitted | null {
+  if (maxWidth < BUBBLE_MIN_WIDTH || maxRows < 1) return null
+  for (let width = Math.min(BUBBLE_WIDTH, maxWidth); width <= maxWidth; width++) {
+    const lines = parts.flatMap(p => wrap(p, width))
+    if (lines.length + 2 <= maxRows) return { lines, hasBorder: true }
+  }
+  const lines = wrap(parts.join(' '), maxWidth)
+  return lines.length <= maxRows ? { lines, hasBorder: false } : null
+}
+
 function personQuote(): string[] {
   const name = pick(Object.keys(PEOPLE))
-  return [`${name} by řekl:`, ...wrap(`„${pick(PEOPLE[name] ?? ['…'])}“`)]
+  return [`${name} by řekl:`, `„${pick(PEOPLE[name] ?? ['…'])}“`]
 }
 
 function catQuote(m: Mood): string[] {
-  return wrap(pick(CAT[m]))
+  return [pick(CAT[m])]
 }
 
 // ---------- chování ----------
@@ -203,7 +217,7 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     const m = await read($, mood)
     const f = await read($, frame)
-    const lines = await read($, bubble)
+    const parts = await read($, bubble)
 
     // kočka sedí nad promptem; když se tam nevejde, postaví se vedle něj
     const isAbove = e.props.floatRows >= CAT_ROWS && e.props.floatColumns >= CAT_COLS
@@ -212,30 +226,31 @@ export const register: Register = on => {
     // když je málo i vedle promptu, ubírá se odspodu, aby byla vždy vidět hlava
     const rows = isAbove ? CAT_ROWS : Math.min(CAT_ROWS, e.props.floatRows + PROMPT_ROWS)
     const place = isAbove ? ({ anchor: 'above' } as const) : { bottom: 0 }
-    const showBubble =
-      lines !== null &&
-      e.props.floatColumns >= CAT_COLS + BUBBLE_WIDTH + 5 &&
-      e.props.floatRows >= lines.length + 2
+    // mezera u kočky + rámeček a odsazení = 5 sloupců
+    const said = parts && fitBubble(parts, e.props.floatColumns - CAT_COLS - 5, e.props.floatRows)
+    // když se bublina nevejde nikam, hláška na chvíli nahradí kočku
+    const instead = parts && !said ? wrap(parts.join(' '), CAT_COLS, rows) : null
+    const saidRows = said ? said.lines.length + (said.hasBorder ? 2 : 0) : 0
 
     return (
       <Box width={isAbove ? 0 : CAT_COLS} height={1}>
-        {showBubble && (
+        {said && (
           <Box
             position="absolute"
             anchor="above"
-            bottom={isAbove ? Math.max(0, CAT_ROWS - lines.length - 2) : 0}
+            bottom={isAbove ? Math.max(0, CAT_ROWS - saidRows) : 0}
             right={CAT_COLS + 1}
-            borderStyle="round"
+            {...(said.hasBorder ? { borderStyle: 'round' as const } : { backgroundColor: 'userMessageBackground' as const })}
             paddingX={1}
             flexDirection="column"
           >
-            {lines.map((l, i) => (
-              <Text bold={i === 0 && lines.length > 1 && l.endsWith('řekl:')}>{l}</Text>
+            {said.lines.map((l, i) => (
+              <Text bold={i === 0 && said.lines.length > 1 && l.endsWith('řekl:')}>{l}</Text>
             ))}
           </Box>
         )}
         <Box position="absolute" {...place} right={0} flexDirection="column" width={CAT_COLS}>
-          {drawCat(m, f)
+          {(instead ?? drawCat(m, f))
             .slice(0, rows)
             .map(l => (
               <Text color={m === 'conflict' || m === 'error' ? 'error' : undefined} dimColor={m === 'sleep'}>

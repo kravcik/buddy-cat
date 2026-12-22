@@ -62,7 +62,7 @@ claude plugin uninstall kravcik-buddy-cat@buddy-cat
 
 - **Kočka není vidět:** v terminálu se kreslí jen ve fullscreen režimu Claude Code. Ověř také, že `claude plugin list` ukazuje `kravcik-buddy-cat@buddy-cat` jako `enabled`. V moc úzkém okně se kočka nekreslí, rozšiř ho.
 - **Je vidět jen horní část kočky:** okno je nízké, zvětši ho.
-- **Kočka mlčí:** bublina potřebuje širší okno než samotná kočka.
+- **Místo kočky je na chvíli text:** bublina se vedle ní nevešla, zvětši okno.
 - **Instalace hlásí chybu přístupu:** je-li repozitář soukromý, musíš do něj mít na GitHubu přístup a v počítači nastavené přihlášení ke Gitu. Ověříš to příkazem `git ls-remote https://github.com/kravcik/buddy-cat`.
 
 ## Úpravy
