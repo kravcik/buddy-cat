@@ -4,15 +4,17 @@ import type { Register, Timer } from 'claude-code'
 import type { Mood } from '../types'
 import { CAT, PEOPLE } from './quotes'
 
-const mood = atom({ plugin: 'kocka', key: 'mood' } as const, 'idle')
-const frame = atom({ plugin: 'kocka', key: 'frame' } as const, 0)
-const bubble = atom({ plugin: 'kocka', key: 'bubble' } as const, null)
+const mood = atom({ plugin: 'kravcik-buddy-cat', key: 'mood' } as const, 'idle')
+const frame = atom({ plugin: 'kravcik-buddy-cat', key: 'frame' } as const, 0)
+const bubble = atom({ plugin: 'kravcik-buddy-cat', key: 'bubble' } as const, null)
 
 // ---------- kresba ----------
 
 const CAT_ROWS = 9
 const CAT_COLS = 23
 const BUBBLE_WIDTH = 26
+// kolik řádků má kočka k dobru, když stojí vedle promptu místo nad ním
+const PROMPT_ROWS = 3
 
 const FACES: Record<Mood, { eyes: string; mouth: string }> = {
   idle: { eyes: '_  _', mouth: 'x' },
@@ -46,11 +48,6 @@ function drawCat(m: Mood, f: number): string[] {
     ' | \\__|    | | |',
     '  \\___\\_____\\_)__)',
   ]
-}
-
-function mini(m: Mood): string {
-  const e = FACES[m].eyes.split('  ')[0]
-  return `=^${e}.${e}^=`
 }
 
 // ---------- hlášky ----------
@@ -208,30 +205,43 @@ export const register: Register = on => {
     const f = await read($, frame)
     const lines = await read($, bubble)
 
-    // málo místa nad promptem: jen malý obličej v buňce
-    if (e.props.floatRows < CAT_ROWS || e.props.floatColumns < CAT_COLS) {
-      return e.props.maxColumns >= 8 ? <Text>{mini(m)}</Text> : next(e)
-    }
+    // kočka sedí nad promptem; když se tam nevejde, postaví se vedle něj
+    const isAbove = e.props.floatRows >= CAT_ROWS && e.props.floatColumns >= CAT_COLS
+    if (!isAbove && e.props.maxColumns < CAT_COLS) return next(e)
 
-    const showBubble = lines !== null && e.props.floatColumns >= CAT_COLS + BUBBLE_WIDTH + 5
+    // když je málo i vedle promptu, ubírá se odspodu, aby byla vždy vidět hlava
+    const rows = isAbove ? CAT_ROWS : Math.min(CAT_ROWS, e.props.floatRows + PROMPT_ROWS)
+    const place = isAbove ? ({ anchor: 'above' } as const) : { bottom: 0 }
+    const showBubble =
+      lines !== null &&
+      e.props.floatColumns >= CAT_COLS + BUBBLE_WIDTH + 5 &&
+      e.props.floatRows >= lines.length + 2
 
     return (
-      <Box width={0} height={1}>
-        <Box position="absolute" anchor="above" right={0} flexDirection="row" alignItems="flex-start">
-          {showBubble && (
-            <Box borderStyle="round" paddingX={1} flexDirection="column" marginRight={1}>
-              {lines.map((l, i) => (
-                <Text bold={i === 0 && lines.length > 1 && l.endsWith('řekl:')}>{l}</Text>
-              ))}
-            </Box>
-          )}
-          <Box flexDirection="column" width={CAT_COLS}>
-            {drawCat(m, f).map(l => (
+      <Box width={isAbove ? 0 : CAT_COLS} height={1}>
+        {showBubble && (
+          <Box
+            position="absolute"
+            anchor="above"
+            bottom={isAbove ? Math.max(0, CAT_ROWS - lines.length - 2) : 0}
+            right={CAT_COLS + 1}
+            borderStyle="round"
+            paddingX={1}
+            flexDirection="column"
+          >
+            {lines.map((l, i) => (
+              <Text bold={i === 0 && lines.length > 1 && l.endsWith('řekl:')}>{l}</Text>
+            ))}
+          </Box>
+        )}
+        <Box position="absolute" {...place} right={0} flexDirection="column" width={CAT_COLS}>
+          {drawCat(m, f)
+            .slice(0, rows)
+            .map(l => (
               <Text color={m === 'conflict' || m === 'error' ? 'error' : undefined} dimColor={m === 'sleep'}>
                 {l}
               </Text>
             ))}
-          </Box>
         </Box>
       </Box>
     )

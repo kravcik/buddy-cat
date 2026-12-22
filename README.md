@@ -21,7 +21,7 @@ Potřebuješ Claude Code 2.1.275 nebo novější (`claude --version`, aktualizac
 V terminálu spusť `claude` a do promptu napiš:
 
 ```
-/plugin install kocka --marketplace kravcik/buddy-cat
+/plugin install kravcik-buddy-cat --marketplace kravcik/buddy-cat
 ```
 
 1. Na dotaz `Add marketplace?` odpověz `y`.
@@ -32,7 +32,7 @@ Kočka naskočí hned, restart není potřeba.
 Totéž jde i přímo ze shellu, kočka se pak objeví v nově spuštěném Claude Code:
 
 ```
-claude plugin install kocka --marketplace kravcik/buddy-cat
+claude plugin install kravcik-buddy-cat --marketplace kravcik/buddy-cat
 ```
 
 **Desktopová aplikace:** **+** vedle promptu → **Plugins** → **Add marketplace** → `kravcik/buddy-cat` → **Add plugin**.
@@ -45,7 +45,7 @@ claude plugin install kocka --marketplace kravcik/buddy-cat
 
 ```
 claude plugin marketplace update buddy-cat
-claude plugin update kocka@buddy-cat
+claude plugin update kravcik-buddy-cat@buddy-cat
 ```
 
 Potom restartuj Claude Code.
@@ -53,15 +53,15 @@ Potom restartuj Claude Code.
 ## Vypnutí a odinstalace
 
 ```
-claude plugin disable kocka@buddy-cat
-claude plugin enable kocka@buddy-cat
-claude plugin uninstall kocka@buddy-cat
+claude plugin disable kravcik-buddy-cat@buddy-cat
+claude plugin enable kravcik-buddy-cat@buddy-cat
+claude plugin uninstall kravcik-buddy-cat@buddy-cat
 ```
 
 ## Když něco nefunguje
 
-- **Kočka není vidět:** v terminálu se kreslí jen ve fullscreen režimu Claude Code. Ověř také, že `claude plugin list` ukazuje `kocka@buddy-cat` jako `enabled`.
-- **Místo kočky je jen `=^_._^=`:** nad promptem je málo místa, zvětši okno.
+- **Kočka není vidět:** v terminálu se kreslí jen ve fullscreen režimu Claude Code. Ověř také, že `claude plugin list` ukazuje `kravcik-buddy-cat@buddy-cat` jako `enabled`. V moc úzkém okně se kočka nekreslí, rozšiř ho.
+- **Je vidět jen horní část kočky:** okno je nízké, zvětši ho.
 - **Kočka mlčí:** bublina potřebuje širší okno než samotná kočka.
 - **Instalace hlásí chybu přístupu:** je-li repozitář soukromý, musíš do něj mít na GitHubu přístup a v počítači nastavené přihlášení ke Gitu. Ověříš to příkazem `git ls-remote https://github.com/kravcik/buddy-cat`.
 

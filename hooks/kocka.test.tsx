@@ -1,9 +1,9 @@
 import { expect, test } from 'claude-code/testing'
 
 const CELL = {
-  plugin: 'kocka',
+  plugin: 'kravcik-buddy-cat',
   component: 'BesidePrompt',
-  requestId: 'kocka',
+  requestId: 'kravcik-buddy-cat',
   surface: 'terminal',
   props: { maxColumns: 40, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
 } as const
@@ -15,8 +15,31 @@ test('kočka se vykreslí nad promptem', async $ => {
   await ui.unmount()
 })
 
-test('při málo místě jen malý obličej', async $ => {
-  const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows: 3 } })
-  expect((await ui.find({ type: 'Text' }))?.text).toBe('=^_._^=')
+test('když se nevejde nad prompt, stojí celá vedle něj', async $ => {
+  const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows: 6 } })
+  expect((await ui.find({ type: 'Text', text: /\/>      7/ })) !== undefined).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /_\)__\)/ })) !== undefined).toBe(true)
+  await ui.unmount()
+})
+
+test('v nízkém okně zůstane vidět hlava', async $ => {
+  const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows: 1 } })
+  expect((await ui.find({ type: 'Text', text: /\|  _  _ \|/ })) !== undefined).toBe(true)
+  expect(await ui.find({ type: 'Text', text: /_\)__\)/ })).toBe(undefined)
+  await ui.unmount()
+})
+
+for (const floatRows of [20, 7]) {
+  test(`bublina je vidět, floatRows ${floatRows}`, async ($, on) => {
+    on('state.get', (_, e, next) => (e.key === 'bubble' ? { value: { value: ['Mňau.'], version: 1 } } : next(e)))
+    const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows } })
+    expect((await ui.find({ type: 'Text', text: /Mňau/ })) !== undefined).toBe(true)
+    await ui.unmount()
+  })
+}
+
+test('v úzkém okně se kočka nekreslí', async $ => {
+  const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows: 3, maxColumns: 10 } })
+  expect(await ui.find({ type: 'Text', text: /\/>      7|\^=/ })).toBe(undefined)
   await ui.unmount()
 })
