@@ -6,7 +6,7 @@ ASCII kočička vedle promptu v Claude Code. Když Claude pracuje, vrtí ocasem,
             ______
           />      7
           |  _  _ |
-        /` =__x _/
+         /\_= x =/
   _     /        |
  | |   /   \    /
  | |  |    | | |

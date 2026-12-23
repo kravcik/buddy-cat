@@ -19,7 +19,7 @@ const PROMPT_ROWS = 3
 
 const FACES: Record<Mood, { eyes: string; mouth: string }> = {
   idle: { eyes: '_  _', mouth: 'x' },
-  working: { eyes: 'o  o', mouth: 'x' },
+  working: { eyes: 'ʌ  ʌ', mouth: 'x' },
   sleep: { eyes: '-  -', mouth: 'x' },
   context: { eyes: 'O  O', mouth: 'o' },
   conflict: { eyes: 'x  x', mouth: '^' },
@@ -63,7 +63,7 @@ function drawCat(m: Mood, f: number): string[] {
     '            ______' + (m === 'sleep' ? '  z Z' : ''),
     '          />      7',
     `          |  ${eyes} |`,
-    `        /\` =__${mouth} _/`,
+    `         /\\_= ${mouth} =/`,
     `${tail[0]}/        |`,
     `${tail[1]}/   \\    /`,
     `${tail[2]}|    | | |`,
