@@ -11,7 +11,7 @@ const bubble = atom({ plugin: 'kravcik-buddy-cat', key: 'bubble' } as const, nul
 // ---------- kresba ----------
 
 const CAT_ROWS = 9
-const CAT_COLS = 23
+const CAT_COLS = 24
 const BUBBLE_WIDTH = 26
 const BUBBLE_MIN_WIDTH = 12
 // kolik řádků má kočka k dobru, když stojí vedle promptu místo nad ním
@@ -26,17 +26,17 @@ const FACES: Record<Mood, { eyes: string; mouth: string }> = {
   error: { eyes: '>  <', mouth: '^' },
 }
 
-// řádky 5 až 9: 0 = klidový střed, 1..8 = plynulá S-vlna od kořene ke špičce
+// řádky 4 až 9: 0 = klidový střed, 1..8 = plynulá S-vlna od kořene ke špičce
 const TAILS = [
-  ['  _     ', ' | |   ', ' | |  ', ' | \\__', '  \\___'],
-  [' _      ', '\\ \\    ', ' | |  ', ' | \\__', '  \\___'],
-  ['  _     ', ' \\ \\   ', ' / /  ', ' | \\__', '  \\___'],
-  ['   _    ', '  | |  ', ' / /  ', ' | \\__', '  \\___'],
-  ['    _   ', '  / /  ', ' / /  ', ' | \\__', '  \\___'],
-  ['   _    ', '  / /  ', ' | |  ', ' | \\__', '  \\___'],
-  ['  _     ', ' / /   ', '| |   ', ' \\ \\__', '  \\___'],
-  [' _      ', '| |    ', '| |   ', ' \\ \\__', '  \\___'],
-  ['        ', ' _     ', '\\ \\   ', ' \\ \\__', '  \\___'],
+  ['   _      ', '  | |    ', '  | |   ', '  | |  ', '  | \\__', '   \\___'],
+  ['  _       ', ' \\ \\     ', '  | |   ', '  | |  ', '  | \\__', '   \\___'],
+  ['   _      ', '  \\ \\    ', '   | |  ', '  / /  ', '  | \\__', '   \\___'],
+  ['    _     ', '   \\ \\   ', '   / /  ', '  / /  ', '  | \\__', '   \\___'],
+  ['     _    ', '    | |  ', '   / /  ', '  / /  ', '  | \\__', '   \\___'],
+  ['    _     ', '   / /   ', '  | |   ', '  | |  ', '  | \\__', '   \\___'],
+  ['   _      ', '  / /    ', ' | |    ', ' | |   ', '  \\ \\__', '   \\___'],
+  ['  _       ', ' | |     ', ' | |    ', ' | |   ', '  \\ \\__', '   \\___'],
+  ['          ', ' _       ', '\\ \\     ', ' \\ \\   ', '  \\ \\__', '   \\___'],
 ] as const
 
 // práce: plná S-vlna se zpomalením v krajích; chyba/konflikt: prudké švihání; klid: občasné líné zhoupnutí špičky
@@ -60,15 +60,15 @@ function drawCat(m: Mood, f: number): string[] {
   const tail = TAILS[m === 'sleep' ? 0 : f % TAILS.length] ?? TAILS[0]
 
   return [
-    '            ______' + (m === 'sleep' ? '  z Z' : ''),
-    '          />      7',
-    `          |  ${eyes} |`,
-    `         /\\_= ${mouth} =/`,
-    `${tail[0]}/        |`,
-    `${tail[1]}/   \\    /`,
-    `${tail[2]}|    | | |`,
+    '             ______' + (m === 'sleep' ? '  z Z' : ''),
+    '           />      7',
+    `           |  ${eyes} |`,
+    `${tail[0]}/\\_= ${mouth} =/`,
+    `${tail[1]}/        |`,
+    `${tail[2]}/   \\    /`,
     `${tail[3]}|    | | |`,
-    `${tail[4]}\\_____\\_)__)`,
+    `${tail[4]}|    | | |`,
+    `${tail[5]}\\_____\\_)_)`,
   ]
 }
 

@@ -3,15 +3,15 @@
 ASCII kočička vedle promptu v Claude Code. Když Claude pracuje, vrtí ocasem, po deseti minutách nečinnosti usne a občas něco řekne. Reaguje i na chyby, konflikty v gitu a docházející kontext.
 
 ```
-            ______
-          />      7
-          |  _  _ |
-         /\_= x =/
-  _     /        |
- | |   /   \    /
- | |  |    | | |
- | \__|    | | |
-  \___\_____\_)__)
+             ______
+           />      7
+           |  _  _ |
+   _      /\_= x =/
+  | |    /        |
+  | |   /   \    /
+  | |  |    | | |
+  | \__|    | | |
+   \___\_____\_)_)
 ```
 
 ## Instalace

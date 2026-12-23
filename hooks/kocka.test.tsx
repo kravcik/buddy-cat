@@ -10,7 +10,7 @@ const CELL = {
 
 test('kočka se vykreslí nad promptem', async $ => {
   const ui = await $.ui.mount(CELL)
-  expect((await ui.find({ type: 'Text', text: /\/>      7/ }))?.text).toBe('          />      7')
+  expect((await ui.find({ type: 'Text', text: /\/>      7/ }))?.text).toBe('           />      7')
   expect((await ui.find({ type: 'Text', text: /\|  _  _ \|/ })) !== undefined).toBe(true)
   await ui.unmount()
 })
@@ -18,14 +18,14 @@ test('kočka se vykreslí nad promptem', async $ => {
 test('když se nevejde nad prompt, stojí celá vedle něj', async $ => {
   const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows: 6 } })
   expect((await ui.find({ type: 'Text', text: /\/>      7/ })) !== undefined).toBe(true)
-  expect((await ui.find({ type: 'Text', text: /_\)__\)/ })) !== undefined).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /_\)_\)/ })) !== undefined).toBe(true)
   await ui.unmount()
 })
 
 test('v nízkém okně zůstane vidět hlava', async $ => {
   const ui = await $.ui.mount({ ...CELL, props: { ...CELL.props, floatRows: 1 } })
   expect((await ui.find({ type: 'Text', text: /\|  _  _ \|/ })) !== undefined).toBe(true)
-  expect(await ui.find({ type: 'Text', text: /_\)__\)/ })).toBe(undefined)
+  expect(await ui.find({ type: 'Text', text: /_\)_\)/ })).toBe(undefined)
   await ui.unmount()
 })
 
@@ -52,9 +52,10 @@ for (let frame = 0; frame < 9; frame++) {
       : next(e),
     )
     const ui = await $.ui.mount(CELL)
-    expect((await ui.find({ type: 'Text', text: /\/        \|$/ }))?.text.length).toBe(18)
-    expect((await ui.find({ type: 'Text', text: /\/   \\    \/$/ }))?.text.length).toBe(17)
-    expect((await ui.find({ type: 'Text', text: /\\_____\\_\)__\)$/ }))?.text.length).toBe(18)
+    expect((await ui.find({ type: 'Text', text: /\/\\_= x =\/$/ }))?.text.length).toBe(19)
+    expect((await ui.find({ type: 'Text', text: /\/        \|$/ }))?.text.length).toBe(19)
+    expect((await ui.find({ type: 'Text', text: /\/   \\    \/$/ }))?.text.length).toBe(18)
+    expect((await ui.find({ type: 'Text', text: /\\_____\\_\)_\)$/ }))?.text.length).toBe(18)
     await ui.unmount()
   })
 }
@@ -66,6 +67,7 @@ test('ve spánku zůstává ocas v klidové poloze', async ($, on) => {
     : next(e),
   )
   const ui = await $.ui.mount(CELL)
-  expect((await ui.find({ type: 'Text', text: /^  _     \/        \|$/ })) !== undefined).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /^   _      \/\\_= x =\/$/ })) !== undefined).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /^  \| \|    \/        \|$/ })) !== undefined).toBe(true)
   await ui.unmount()
 })
