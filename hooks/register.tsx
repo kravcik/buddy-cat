@@ -26,28 +26,49 @@ const FACES: Record<Mood, { eyes: string; mouth: string }> = {
   error: { eyes: '>  <', mouth: '^' },
 }
 
-// řádky 5 a 6: ocas vlevo / střed / vpravo
+// řádky 5 až 9: 0 = klidový střed, 1..8 = plynulá S-vlna od kořene ke špičce
 const TAILS = [
-  [' _      /        |', '\\ \\    /   \\    /'],
-  ['  _     /        |', ' | |   /   \\    /'],
-  ['   _    /        |', '  / /  /   \\    /'],
-]
-const WAG = [1, 0, 1, 2]
+  ['  _     ', ' | |   ', ' | |  ', ' | \\__', '  \\___'],
+  [' _      ', '\\ \\    ', ' | |  ', ' | \\__', '  \\___'],
+  ['  _     ', ' \\ \\   ', ' / /  ', ' | \\__', '  \\___'],
+  ['   _    ', '  | |  ', ' / /  ', ' | \\__', '  \\___'],
+  ['    _   ', '  / /  ', ' / /  ', ' | \\__', '  \\___'],
+  ['   _    ', '  / /  ', ' | |  ', ' | \\__', '  \\___'],
+  ['  _     ', ' / /   ', '| |   ', ' \\ \\__', '  \\___'],
+  [' _      ', '| |    ', '| |   ', ' \\ \\__', '  \\___'],
+  ['        ', ' _     ', '\\ \\   ', ' \\ \\__', '  \\___'],
+] as const
+
+// práce: plná S-vlna se zpomalením v krajích; chyba/konflikt: prudké švihání; klid: občasné líné zhoupnutí špičky
+const WORK_WAG = [2, 3, 4, 4, 5, 6, 7, 8, 8, 1]
+const LASH_WAG = [2, 4, 5, 6, 8, 1]
+const TWITCH_WAG = [...Array<number>(14).fill(0), 1, 0, 5, 0, 1, 0]
+const IDLE_WAG = [...Array<number>(40).fill(0), 1, 1, 1, 0, 0, 5, 5, 5]
+
+function tailFrame(m: Mood, tick: number): number {
+  const seq =
+    m === 'working' ? WORK_WAG
+    : m === 'error' || m === 'conflict' ? LASH_WAG
+    : m === 'context' ? TWITCH_WAG
+    : m === 'idle' ? IDLE_WAG
+    : null
+  return seq ? (seq[tick % seq.length] ?? 0) : 0
+}
 
 function drawCat(m: Mood, f: number): string[] {
   const { eyes, mouth } = FACES[m]
-  const tail = TAILS[m === 'working' ? (WAG[f % WAG.length] ?? 1) : 1] ?? TAILS[1]!
+  const tail = TAILS[m === 'sleep' ? 0 : f % TAILS.length] ?? TAILS[0]
 
   return [
     '            ______' + (m === 'sleep' ? '  z Z' : ''),
     '          />      7',
     `          |  ${eyes} |`,
     `        /\` =__${mouth} _/`,
-    tail[0]!,
-    tail[1]!,
-    ' | |  |    | | |',
-    ' | \\__|    | | |',
-    '  \\___\\_____\\_)__)',
+    `${tail[0]}/        |`,
+    `${tail[1]}/   \\    /`,
+    `${tail[2]}|    | | |`,
+    `${tail[3]}|    | | |`,
+    `${tail[4]}\\_____\\_)__)`,
   ]
 }
 
@@ -104,7 +125,7 @@ function catQuote(m: Mood): string[] {
 
 // ---------- chování ----------
 
-const TICK_MS = 400
+const TICK_MS = 160
 const SAY_MS = 8_000
 const SLEEP_AFTER_MS = 10 * 60_000
 const CONTEXT_WARN = 80
@@ -113,6 +134,7 @@ export const register: Register = on => {
   let hideTimer: Timer | undefined
   let chatterTimer: Timer | undefined
   let lastActive = 0
+  let tick = 0
   let hasConflict = false
   let wasContextFull = false
   // say() žije v session.start (potřebuje jeho $); ostatní hooky ho volají přes tohle
@@ -120,6 +142,7 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     lastActive = await $.clock.now()
+    tick = 0
 
     const say = async (lines: string[]) => {
       hideTimer?.cancel()
@@ -140,10 +163,16 @@ export const register: Register = on => {
 
     $.clock.every(TICK_MS, async () => {
       const m = await read($, mood)
-      if (m === 'working') {
-        await update($, frame, f => (f + 1) % 1000)
-      } else if (m === 'idle' && (await $.clock.now()) - lastActive > SLEEP_AFTER_MS) {
+      if (m === 'idle' && (await $.clock.now()) - lastActive > SLEEP_AFTER_MS) {
         await update($, mood, () => 'sleep')
+        if ((await read($, frame)) !== 0) await update($, frame, () => 0)
+        return
+      }
+      if (m === 'sleep') return
+
+      const nextFrame = tailFrame(m, tick++)
+      if (nextFrame !== (await read($, frame))) {
+        await update($, frame, () => nextFrame)
       }
     })
 
@@ -172,18 +201,26 @@ export const register: Register = on => {
     lastActive = await $.clock.now()
 
     if (e.status === 'busy') {
-      if (!hasConflict) await update($, mood, () => 'working')
+      if (!hasConflict && (await read($, mood)) !== 'working') {
+        tick = 0
+        await update($, mood, () => 'working')
+      }
       return next(e)
     }
 
     if (hasConflict) {
-      await update($, mood, () => 'conflict')
+      if ((await read($, mood)) !== 'conflict') {
+        tick = 0
+        await update($, mood, () => 'conflict')
+      }
       return next(e)
     }
 
+    tick = 0
     const percent = (await $.session.usage()).context.percent ?? 0
     const isFull = percent >= CONTEXT_WARN
     await update($, mood, () => (isFull ? 'context' : 'idle'))
+    if ((await read($, frame)) !== 0) await update($, frame, () => 0)
     if (isFull && !wasContextFull) await sayRef?.(catQuote('context'))
     wasContextFull = isFull
 
@@ -201,12 +238,17 @@ export const register: Register = on => {
     async function react(ran: Awaited<ReturnType<typeof next>>) {
     if (e.tool === 'Bash' && ran.deny === undefined && JSON.stringify(ran.result ?? '').includes('CONFLICT')) {
       hasConflict = true
+      tick = 0
       await update($, mood, () => 'conflict')
       await sayRef?.(catQuote('conflict'))
     } else if (ran.deny === undefined && ran.isError === true && !hasConflict) {
+      tick = 0
       await update($, mood, () => 'error')
       $.clock.after(3_000, async () => {
-        if ((await read($, mood)) === 'error') await update($, mood, () => 'working')
+        if ((await read($, mood)) === 'error') {
+          tick = 0
+          await update($, mood, () => 'working')
+        }
       })
       if (Math.random() < 0.5) await sayRef?.(catQuote('error'))
     }

@@ -43,3 +43,29 @@ test('v úzkém okně se kočka nekreslí', async $ => {
   expect(await ui.find({ type: 'Text', text: /\/>      7|\^=/ })).toBe(undefined)
   await ui.unmount()
 })
+
+for (let frame = 0; frame < 9; frame++) {
+  test(`fáze ocasu ${frame} drží zarovnání těla`, async ($, on) => {
+    on('state.get', (_, e, next) =>
+      e.key === 'mood' ? { value: { value: 'working', version: 1 } }
+      : e.key === 'frame' ? { value: { value: frame, version: 1 } }
+      : next(e),
+    )
+    const ui = await $.ui.mount(CELL)
+    expect((await ui.find({ type: 'Text', text: /\/        \|$/ }))?.text.length).toBe(18)
+    expect((await ui.find({ type: 'Text', text: /\/   \\    \/$/ }))?.text.length).toBe(17)
+    expect((await ui.find({ type: 'Text', text: /\\_____\\_\)__\)$/ }))?.text.length).toBe(18)
+    await ui.unmount()
+  })
+}
+
+test('ve spánku zůstává ocas v klidové poloze', async ($, on) => {
+  on('state.get', (_, e, next) =>
+    e.key === 'mood' ? { value: { value: 'sleep', version: 1 } }
+    : e.key === 'frame' ? { value: { value: 8, version: 1 } }
+    : next(e),
+  )
+  const ui = await $.ui.mount(CELL)
+  expect((await ui.find({ type: 'Text', text: /^  _     \/        \|$/ })) !== undefined).toBe(true)
+  await ui.unmount()
+})
