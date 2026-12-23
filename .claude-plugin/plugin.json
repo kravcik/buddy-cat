@@ -1,6 +1,6 @@
 {
   "name": "kravcik-buddy-cat",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "ASCII kočička vedle promptu: vrtí ocasem při práci a občas něco řekne",
   "types": "./types/index.d.ts"
 }
